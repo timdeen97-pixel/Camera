@@ -22,6 +22,7 @@ import kotlinx.coroutines.delay
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.border
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -103,10 +104,10 @@ private fun TripleCamApp() {
                             factory = { ctx -> PreviewView(ctx).also { it.scaleType = PreviewView.ScaleType.FILL_CENTER; previewView = it } },
                             modifier = Modifier.fillMaxSize()
                         )
-                        Column(Modifier.align(Alignment.TopStart).padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            RatioChip("9:16", "VERTICAL")
-                            RatioChip("16:9", "LANDSCAPE")
-                            RatioChip("1:1", "SQUARE")
+                        Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            RatioFrame("9:16", "VERTICAL", 78.dp, 9f / 16f)
+                            RatioFrame("16:9", "LANDSCAPE", 174.dp, 16f / 9f)
+                            RatioFrame("1:1", "SQUARE", 104.dp, 1f)
                         }
                         if (recording) {
                             Row(Modifier.align(Alignment.TopEnd).padding(12.dp).background(Color(0xCC10131A), RoundedCornerShape(20.dp)).padding(horizontal = 12.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -198,10 +199,17 @@ private fun TripleCamApp() {
 }
 
 @Composable
-private fun RatioChip(ratio: String, label: String) {
-    Column(Modifier.background(Color(0xCC10131A), RoundedCornerShape(8.dp)).padding(horizontal = 9.dp, vertical = 6.dp)) {
-        Text(ratio, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-        Text(label, color = Muted, fontSize = 8.sp, letterSpacing = 1.sp)
+private fun RatioFrame(ratio: String, label: String, width: androidx.compose.ui.unit.Dp, aspect: Float) {
+    Box(
+        Modifier.width(width).aspectRatio(aspect)
+            .background(Color(0x5510131A), RoundedCornerShape(10.dp))
+            .border(1.5.dp, Color.White.copy(alpha = 0.72f), RoundedCornerShape(10.dp)),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(ratio, color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 15.sp)
+            Text(label, color = Color.White.copy(alpha = 0.78f), fontSize = 8.sp, letterSpacing = 1.2.sp)
+        }
     }
 }
 
