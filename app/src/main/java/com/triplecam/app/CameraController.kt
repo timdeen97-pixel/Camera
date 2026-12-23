@@ -1,6 +1,7 @@
 package com.triplecam.app
 
 import android.content.Context
+import android.util.Range
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.Preview
 import androidx.camera.lifecycle.ProcessCameraProvider
@@ -20,15 +21,22 @@ class CameraController(private val context: Context, private val lifecycleOwner:
     private var videoCapture: VideoCapture<Recorder>? = null
     private var activeRecording: androidx.camera.video.Recording? = null
 
-    fun bind(previewView: PreviewView, frontCamera: Boolean, onStatus: (String) -> Unit) {
+    fun bind(previewView: PreviewView, frontCamera: Boolean, qualityName: String, fps: Int, onStatus: (String) -> Unit) {
         val providerFuture = ProcessCameraProvider.getInstance(context)
         providerFuture.addListener({
             try {
                 val provider = providerFuture.get()
                 val preview = Preview.Builder().build().also { it.setSurfaceProvider(previewView.surfaceProvider) }
-                val selector = QualitySelector.from(Quality.FHD, FallbackStrategy.lowerQualityOrHigherThan(Quality.SD))
+                val requestedQuality = when (qualityName) {
+                    "720p" -> Quality.HD
+                    "4K" -> Quality.UHD
+                    else -> Quality.FHD
+                }
+                val selector = QualitySelector.from(requestedQuality, FallbackStrategy.lowerQualityOrHigherThan(Quality.SD))
                 val recorder = Recorder.Builder().setQualitySelector(selector).build()
-                val capture = VideoCapture.withOutput(recorder)
+                val capture = VideoCapture.Builder(recorder)
+                    .setTargetFrameRate(Range(fps, fps))
+                    .build()
                 videoCapture = capture
                 val cameraSelector = if (frontCamera) CameraSelector.DEFAULT_FRONT_CAMERA else CameraSelector.DEFAULT_BACK_CAMERA
                 provider.unbindAll()
