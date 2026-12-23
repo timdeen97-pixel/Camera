@@ -18,6 +18,7 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.VideoLibrary
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import kotlinx.coroutines.delay
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -68,6 +69,13 @@ private fun TripleCamApp() {
     var selectedFps by remember { mutableIntStateOf(30) }
     var selectedQuality by remember { mutableStateOf("1080p") }
     var includeAudio by remember { mutableStateOf(true) }
+
+    LaunchedEffect(recording) {
+        while (recording) {
+            delay(1000)
+            elapsed += 1000
+        }
+    }
 
     LaunchedEffect(hasPermissions, previewView, frontCamera) {
         if (hasPermissions && previewView != null) {
