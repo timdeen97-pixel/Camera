@@ -78,11 +78,11 @@ private fun TripleCamApp() {
         }
     }
 
-    LaunchedEffect(hasPermissions, previewView, frontCamera) {
+    LaunchedEffect(hasPermissions, previewView, frontCamera, selectedQuality, selectedFps) {
         if (hasPermissions && previewView != null) {
             val controller = CameraController(context, lifecycleOwner)
             cameraController = controller
-            controller.bind(previewView!!, frontCamera) { message -> status = message }
+            controller.bind(previewView!!, frontCamera, selectedQuality, selectedFps) { message -> status = message }
         }
     }
 
