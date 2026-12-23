@@ -62,6 +62,7 @@ private fun TripleCamApp() {
     var previewView by remember { mutableStateOf<PreviewView?>(null) }
     var cameraController by remember { mutableStateOf<CameraController?>(null) }
     var recording by remember { mutableStateOf(false) }
+    var cameraReady by remember { mutableStateOf(false) }
     var exporting by remember { mutableStateOf(false) }
     var elapsed by remember { mutableLongStateOf(0L) }
     var status by remember { mutableStateOf("Ready to capture") }
@@ -79,10 +80,15 @@ private fun TripleCamApp() {
     }
 
     LaunchedEffect(hasPermissions, previewView, frontCamera, selectedQuality, selectedFps) {
+        cameraReady = false
         if (hasPermissions && previewView != null) {
+            status = "Opening camera…"
             val controller = CameraController(context, lifecycleOwner)
             cameraController = controller
-            controller.bind(previewView!!, frontCamera, selectedQuality, selectedFps) { message -> status = message }
+            controller.bind(previewView!!, frontCamera, selectedQuality, selectedFps) { message ->
+                status = message
+                cameraReady = message == "Ready to capture"
+            }
         }
     }
 
@@ -94,8 +100,8 @@ private fun TripleCamApp() {
                         Text("TRIPLE CAM", fontSize = 21.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
                         Text("ONE TAKE. THREE FORMATS.", color = Muted, fontSize = 10.sp, letterSpacing = 1.5.sp)
                     }
-                    IconButton(onClick = { showSettings = true }) { Icon(Icons.Default.Settings, contentDescription = "Settings", tint = Color.White) }
-                    IconButton(onClick = { frontCamera = !frontCamera }) { Icon(Icons.Default.FlipCameraAndroid, contentDescription = "Switch camera", tint = Color.White) }
+                    IconButton(enabled = !recording && !exporting, onClick = { showSettings = true }) { Icon(Icons.Default.Settings, contentDescription = "Settings", tint = Color.White) }
+                    IconButton(enabled = cameraReady && !recording && !exporting, onClick = { frontCamera = !frontCamera }) { Icon(Icons.Default.FlipCameraAndroid, contentDescription = "Switch camera", tint = Color.White) }
                 }
                 Spacer(Modifier.height(12.dp))
                 Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
@@ -138,7 +144,7 @@ private fun TripleCamApp() {
                 Box(Modifier.fillMaxWidth().height(88.dp), contentAlignment = Alignment.Center) {
                     Box(Modifier.size(76.dp).background(Color.White, CircleShape).padding(7.dp).background(Accent, CircleShape))
                     IconButton(
-                        enabled = hasPermissions && !exporting,
+                        enabled = hasPermissions && !exporting && (recording || cameraReady),
                         onClick = {
                             if (!recording) {
                                 status = "Recording master video…"
