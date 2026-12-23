@@ -108,14 +108,30 @@ private fun TripleCamApp() {
                 Spacer(Modifier.height(12.dp))
                 Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
                     if (hasPermissions) {
-                        Column(
-                            Modifier.align(Alignment.Center),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        BoxWithConstraints(
+                            modifier = Modifier.fillMaxSize(),
+                            contentAlignment = Alignment.Center
                         ) {
-                            RatioPreview(liveFrame, "9:16", "VERTICAL", 78.dp, 9f / 16f)
-                            RatioPreview(liveFrame, "16:9", "LANDSCAPE", 174.dp, 16f / 9f)
-                            RatioPreview(liveFrame, "1:1", "SQUARE", 104.dp, 1f)
+                            val verticalHeight = maxHeight * 0.37f
+                            val landscapeHeight = maxHeight * 0.29f
+                            val squareSize = maxHeight * 0.29f
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                RatioPreview(
+                                    liveFrame, "9:16", "VERTICAL",
+                                    verticalHeight * (9f / 16f), 9f / 16f
+                                )
+                                RatioPreview(
+                                    liveFrame, "16:9", "LANDSCAPE",
+                                    landscapeHeight * (16f / 9f), 16f / 9f
+                                )
+                                RatioPreview(
+                                    liveFrame, "1:1", "SQUARE",
+                                    squareSize, 1f
+                                )
+                            }
                         }
                         if (recording) {
                             Row(Modifier.align(Alignment.TopEnd).padding(12.dp).background(Color(0xCC10131A), RoundedCornerShape(20.dp)).padding(horizontal = 12.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
