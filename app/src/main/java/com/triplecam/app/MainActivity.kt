@@ -7,7 +7,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.camera.view.PreviewView
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -22,12 +22,14 @@ import kotlinx.coroutines.delay
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import android.graphics.Bitmap
 import androidx.compose.foundation.border
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import java.util.Locale
@@ -59,7 +61,7 @@ private fun TripleCamApp() {
     val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
         hasPermissions = result[Manifest.permission.CAMERA] == true && result[Manifest.permission.RECORD_AUDIO] == true
     }
-    var previewView by remember { mutableStateOf<PreviewView?>(null) }
+    var liveFrame by remember { mutableStateOf<Bitmap?>(null) }
     var cameraController by remember { mutableStateOf<CameraController?>(null) }
     var recording by remember { mutableStateOf(false) }
     var cameraReady by remember { mutableStateOf(false) }
@@ -79,16 +81,16 @@ private fun TripleCamApp() {
         }
     }
 
-    LaunchedEffect(hasPermissions, previewView, frontCamera, selectedQuality, selectedFps) {
+    LaunchedEffect(hasPermissions, frontCamera, selectedQuality, selectedFps) {
         cameraReady = false
-        if (hasPermissions && previewView != null) {
+        if (hasPermissions) {
             status = "Opening camera…"
             val controller = CameraController(context, lifecycleOwner)
             cameraController = controller
-            controller.bind(previewView!!, frontCamera, selectedQuality, selectedFps) { message ->
+            controller.bind(frontCamera, selectedQuality, selectedFps, onFrame = { frame -> liveFrame = frame }, onStatus = { message ->
                 status = message
                 cameraReady = message == "Ready to capture"
-            }
+            })
         }
     }
 
@@ -106,14 +108,14 @@ private fun TripleCamApp() {
                 Spacer(Modifier.height(12.dp))
                 Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
                     if (hasPermissions) {
-                        AndroidView(
-                            factory = { ctx -> PreviewView(ctx).also { it.scaleType = PreviewView.ScaleType.FILL_CENTER; previewView = it } },
-                            modifier = Modifier.fillMaxSize()
-                        )
-                        Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            RatioFrame("9:16", "VERTICAL", 78.dp, 9f / 16f)
-                            RatioFrame("16:9", "LANDSCAPE", 174.dp, 16f / 9f)
-                            RatioFrame("1:1", "SQUARE", 104.dp, 1f)
+                        Column(
+                            Modifier.align(Alignment.Center),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            RatioPreview(liveFrame, "9:16", "VERTICAL", 78.dp, 9f / 16f)
+                            RatioPreview(liveFrame, "16:9", "LANDSCAPE", 174.dp, 16f / 9f)
+                            RatioPreview(liveFrame, "1:1", "SQUARE", 104.dp, 1f)
                         }
                         if (recording) {
                             Row(Modifier.align(Alignment.TopEnd).padding(12.dp).background(Color(0xCC10131A), RoundedCornerShape(20.dp)).padding(horizontal = 12.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -205,16 +207,36 @@ private fun TripleCamApp() {
 }
 
 @Composable
-private fun RatioFrame(ratio: String, label: String, width: androidx.compose.ui.unit.Dp, aspect: Float) {
+private fun RatioPreview(
+    bitmap: Bitmap?,
+    ratio: String,
+    label: String,
+    width: androidx.compose.ui.unit.Dp,
+    aspect: Float
+) {
     Box(
         Modifier.width(width).aspectRatio(aspect)
-            .background(Color(0x5510131A), RoundedCornerShape(10.dp))
-            .border(1.5.dp, Color.White.copy(alpha = 0.72f), RoundedCornerShape(10.dp)),
+            .background(Color(0xFF202632), RoundedCornerShape(10.dp))
+            .border(1.5.dp, Color.White.copy(alpha = 0.82f), RoundedCornerShape(10.dp)),
         contentAlignment = Alignment.Center
     ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(ratio, color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 15.sp)
-            Text(label, color = Color.White.copy(alpha = 0.78f), fontSize = 8.sp, letterSpacing = 1.2.sp)
+        if (bitmap != null && !bitmap.isRecycled) {
+            Image(
+                bitmap = bitmap.asImageBitmap(),
+                contentDescription = "$ratio live camera crop",
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop
+            )
+        } else {
+            Text("LIVE", color = Color.White.copy(alpha = 0.65f), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+        }
+        Column(
+            Modifier.align(Alignment.BottomStart)
+                .background(Color(0xB8000000), RoundedCornerShape(topEnd = 7.dp))
+                .padding(horizontal = 7.dp, vertical = 4.dp)
+        ) {
+            Text(ratio, color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 11.sp)
+            Text(label, color = Color.White.copy(alpha = 0.85f), fontSize = 7.sp, letterSpacing = 0.8.sp)
         }
     }
 }
