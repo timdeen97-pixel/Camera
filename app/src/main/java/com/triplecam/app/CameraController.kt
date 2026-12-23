@@ -28,10 +28,11 @@ class CameraController(private val context: Context, private val lifecycleOwner:
                 val preview = Preview.Builder().build().also { it.setSurfaceProvider(previewView.surfaceProvider) }
                 val selector = QualitySelector.from(Quality.FHD, FallbackStrategy.lowerQualityOrHigherThan(Quality.SD))
                 val recorder = Recorder.Builder().setQualitySelector(selector).build()
-                videoCapture = VideoCapture.withOutput(recorder)
+                val capture = VideoCapture.withOutput(recorder)
+                videoCapture = capture
                 val cameraSelector = if (frontCamera) CameraSelector.DEFAULT_FRONT_CAMERA else CameraSelector.DEFAULT_BACK_CAMERA
                 provider.unbindAll()
-                provider.bindToLifecycle(lifecycleOwner, cameraSelector, preview, videoCapture)
+                provider.bindToLifecycle(lifecycleOwner, cameraSelector, preview, capture)
                 onStatus("Ready to capture")
             } catch (error: Exception) {
                 onStatus("Camera unavailable: " + (error.localizedMessage ?: "unknown error"))
